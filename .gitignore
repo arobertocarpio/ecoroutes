@@ -1,0 +1,11 @@
+.venv/
+venv/
+env/
+.env
+__pycache__/
+*.py[cod]
+data/*.graphml
+outputs/*.html
+
+# Bases locales: usuarios, catálogos e historial
+extension/*.sqlite3

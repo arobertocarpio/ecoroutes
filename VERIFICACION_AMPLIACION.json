@@ -1,0 +1,46 @@
+{
+  "original_files_verified": 19,
+  "original_files_changed": 0,
+  "sha256_original_files": {
+    "requirements.txt": "b10b72d13fc9af600cc51b5639d8f45da6fc5ec385b225a1635372a8839d3833",
+    "README.md": "7e4285a6ecc53d72d9257b8a5fd3096e696431b36d19504eef87eae1420bf090",
+    ".gitignore": "34dbafa84c8125c494e8f4120287f599d3edca627ef52084ffb930de603e52c4",
+    ".env.example": "11e449ebc49507ca482cac5bc6f13d995a2b8bb68b98913fd24eb11de37e23e5",
+    "app.py": "8cd74ae917ce7628dfec6102bde8c4644a8d01703469da72e7e9f6d6f5733ece",
+    "cache/4287a5fe45f783d9b66143d24e597dec2e67073b.json": "c4c3c5ae134227c8ee8c1ec5f85334c7cdaa729ad7c8bfe001d93b2df5abcc0d",
+    "cache/8d2cac07f0a017ed922f0f4297b024557699cf3d.json": "b143132d927d9399376c7c494f888e416cc6d5cd0c22e23a4f634b24dbd5613f",
+    "tests/test_schemas.py": "6aec6227cad14b2b7b009fe6b2414f3aa59900c865df9f59e75f009c5b059c65",
+    "outputs/route_traffic_simulation.html": "c10015232defd17d105e6f6f15b51d9b216b409d93a2d379cba80daafb60326e",
+    "src/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "data/cuauhtemoc_drive.graphml": "e1d06dcaa475c0257c9dc02850416d33f2c52063ce4e1718a40bba2cfa8b971b",
+    "data/.cuauhtemoc_drive.graphml.Mw6ylH": "c339d5fce9984181c3ced01bee4b63d6ef43d28410472c8e612366ea709a763c",
+    "src/services/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/services/graph_service.py": "04af3e6c7dc1cd950e3d1bbe8bb0e135ff46a2b6e5b67021a30735de79bdde22",
+    "src/services/map_service.py": "a1db467cc5c0ea1b1135614c0fe864d9b39b77e08606040307733d7e1031aba4",
+    "src/routers/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/routers/routes.py": "bdedda7df92cdeffb32d2ec0163093611287e20ffd201e53e84f10183bdada60",
+    "src/schemas/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/schemas/routes.py": "5d8f8f3cf27c9976b306994394455719b8af3cf456f338dead39a4371e5058d7"
+  },
+  "tests": {
+    "command": "python -m pytest -q tests extension/tests",
+    "passed": 8,
+    "failed": 0,
+    "seconds": 4.58
+  },
+  "study_network": {
+    "nodes": 4318,
+    "edges": 8301
+  },
+  "frontend": {
+    "javascript_syntax": "passed",
+    "simulated_dom_flows": "passed",
+    "real_browser_visual_review": "not available: browser executable absent; download failed"
+  },
+  "limitations": [
+    "Heurística sin garantía de óptimo global",
+    "Congestión simulada; no tráfico real",
+    "Evento aplicado en siguiente parada segura",
+    "Falta validar datos operativos y realizar evaluación académica"
+  ]
+}
