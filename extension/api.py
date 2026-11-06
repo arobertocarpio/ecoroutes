@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, ConfigDict, model_validator
 import networkx as nx
 from . import store
 from .auth import current_user, require_admin
-from .engine import plan, evaluate_fixed
+from .engine import plan, evaluate_fixed, retime
 
 router=APIRouter(prefix='/api/v1',tags=['Recolección'])
 DB=Path(__file__).resolve().parent/'runs.sqlite3'
@@ -94,6 +94,7 @@ def create(body:PlanRequest,user:dict=Depends(require_admin)):
         if body.traffic:
             affected=plan(g,body,body.traffic,capacities=capacities)
             fixed=evaluate_fixed(g,baseline,body.traffic)
+            result.update(without_program=retime(g,baseline,[body.traffic],[0]),traffic_starts=[0])
             result.update(replanned=affected,comparison=dict(original_under_traffic_min=fixed,replanned_travel_min=affected['total_travel_min'],difference_min=fixed-affected['total_travel_min']))
         with database() as c:c.execute('INSERT INTO runs VALUES (?,?,?)',(result['id'],result['created'],json.dumps(result)))
         return result
@@ -219,17 +220,22 @@ def event(body:EventRequest,user:dict=Depends(require_admin)):
     if original is None:raise HTTPException(422,'Escenario no disponible.')
     if previous.get('event'):
         zones=list(previous.get('traffic_events') or [previous['request']['traffic']])
-        if body.scenario=='baseline':zones=zones[:-1]  # el escenario base de un evento es el plan previo a esa zona
+        starts=list(previous.get('traffic_starts') or [0]*len(zones))
+        if body.scenario=='baseline':zones,starts=zones[:-1],starts[:-1]  # el escenario base de un evento es el plan previo a esa zona
     else:
         zones=[request.traffic.model_dump()] if body.scenario=='replanned' and request.traffic else []
+        starts=[0]*len(zones)
+    # Ruta inicial que nunca se recalcula: referencia "sin el programa".
+    original_plan=previous.get('original_plan') or previous['baseline']
     if len(zones)>=MAX_EVENTS:raise HTTPException(422,f'Máximo {MAX_EVENTS} congestiones por recorrido. Genera rutas nuevas para otra demostración.')
-    zones.append(body.traffic.model_dump())
+    zones.append(body.traffic.model_dump());starts.append(body.elapsed_seconds)
     try:
         updated=recalculate_remaining(graph(),original,request,body.elapsed_seconds,[Traffic(**z) for z in zones])
         impact=[dict(unit=t['truck_id'],before_min=t['event_before_seconds']/60,after_min=t['event_after_seconds']/60,
                      changed=[r['edges'] for r in t['legs']]!=[r['edges'] for r in o['legs']]) for t,o in zip(updated['trucks'],original['trucks'])]
         result=dict(id=uuid4().hex,created=datetime.now(timezone.utc).isoformat(),request=dict(request.model_dump(),traffic=body.traffic.model_dump()),baseline=original,replanned=updated,
-                    fleet=previous.get('fleet'),stop_details=previous.get('stop_details'),traffic_events=zones,
+                    fleet=previous.get('fleet'),stop_details=previous.get('stop_details'),traffic_events=zones,traffic_starts=starts,original_plan=original_plan,
+                    without_program=retime(graph(),original_plan,[Traffic(**z) for z in zones],starts),
                     event=dict(elapsed_seconds=body.elapsed_seconds,parent_id=body.run_id,target_unit=body.target_unit,impact=impact,
                                notice='El evento se aplica al salir de la siguiente parada de cada camión. Conserva el tramo en curso y el servicio.'),notice=previous['notice'])
         with database() as c:c.execute('INSERT INTO runs VALUES (?,?,?)',(result['id'],result['created'],json.dumps(result)))

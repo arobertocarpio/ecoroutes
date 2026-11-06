@@ -105,6 +105,28 @@ def edges_seconds(h, legs):
     return sum(h[u][v][k]['simulated_time'] for r in legs for u,v,k in r['edges'])
 
 
+def retime(g, scenario, zones, starts):
+    """Mismos trayectos sin recalcular, con la congestión que les toca.
+    zones[i] entra en vigor en starts[i] segundos; cada tramo usa las zonas activas al iniciarlo."""
+    import copy
+    out=copy.deepcopy(scenario);mids={}
+    def factor(u,v,active):
+        if (u,v) not in mids:
+            a,b=location(g,u),location(g,v);mids[u,v]=((a[0]+b[0])/2,(a[1]+b[1])/2)
+        return max([z.factor for z in active if meters(mids[u,v],(z.lat,z.lon))<=z.radius_m],default=1)
+    for t in out['trucks']:
+        clock=0
+        for r in t['legs']:
+            active=[z for z,s in zip(zones,starts) if s<=clock]
+            r['travel_seconds']=sum(float(g[u][v][k]['travel_time'])*factor(u,v,active) for u,v,k in r['edges'])
+            clock+=r['travel_seconds']+r['service_seconds']
+        t['travel_seconds']=sum(r['travel_seconds'] for r in t['legs']);t['total_seconds']=t['travel_seconds']+t['service_seconds']
+        for k in [k for k in t if k.startswith('event_')]:del t[k]
+    out.update(total_travel_min=sum(t['travel_seconds'] for t in out['trucks'])/60,completion_min=max(t['total_seconds'] for t in out['trucks'])/60,
+               method='Ruta original sin recalcular, evaluada con la congestión')
+    return out
+
+
 def route_through(h, start, stops, depot):
     """Trayectos en el orden dado y regreso al depósito."""
     legs=[];position=start

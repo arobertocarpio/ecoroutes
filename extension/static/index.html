@@ -33,6 +33,10 @@ svg text{font:12px system-ui;paint-order:stroke;stroke:white;stroke-width:3px;fi
 .summary-list{list-style:none;padding:0;margin:0 0 6px;font-size:13px;line-height:1.5}.summary-list li{margin-bottom:6px}.warn{color:#8a5a00}
 .driver{padding:12px 16px;max-width:1600px;margin:auto}.driver-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;font-size:14px}svg.map.full{height:calc(100vh - 250px);min-height:360px;background:white;border:1px solid #dce6df}.d-controls{flex-wrap:wrap}.d-controls>*{flex:1 1 120px}#d-pos{padding:4px 0;font-weight:600}
 .log{margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.5;max-height:220px;overflow:auto}.log li{margin-bottom:6px}.log li.new{animation:flash 2.5s}.log b{color:#9b2c1c}
+#compare-card h3{font-size:14px;margin:18px 0 6px}.legend{display:flex;gap:16px;font-size:13px;color:#3d5550}.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}.sw.no,.bar.no{background:#c8641e}.sw.yes,.bar.yes{background:#167653}
+.cmp-row{display:grid;grid-template-columns:150px 1fr;gap:2px 12px;align-items:center;padding:6px 0;border-bottom:1px solid #eef3f0;font-size:13px}.cmp-row:last-child{border-bottom:0}.cmp-row .name{grid-row:span 2;line-height:1.35}.cmp-row .name span{display:block;font-size:12px;color:#637b72}.cmp-row.total .name{font-weight:700}
+.bar-line{display:flex;align-items:center;gap:8px;min-width:0;cursor:default}.bar-line:hover .bar{filter:brightness(1.15)}.track{flex:1;min-width:0;display:flex;align-items:center;gap:8px}.bar{height:14px;border-radius:0 4px 4px 0;min-width:2px;}.bar-line b{font-weight:600;white-space:nowrap;color:#152e33}.bar-line em{font-style:normal;color:#637b72;white-space:nowrap}
+@media(max-width:600px){.cmp-row{grid-template-columns:1fr}.cmp-row .name{grid-row:auto}}
 @keyframes flash{from{background:#ffe1c2}to{background:transparent}}
 @media(max-width:900px){main{grid-template-columns:1fr;padding:14px 16px}.metrics{grid-template-columns:1fr}svg.map{height:380px}header{padding:16px}}
 </style>
@@ -106,6 +110,14 @@ svg text{font:12px system-ui;paint-order:stroke;stroke:white;stroke-width:3px;fi
       <section class="card">
         <div class="metrics"><div class="metric">Distancia total<b id="distance">—</b></div><div class="metric">Tiempo de viaje total<b id="duration">—</b></div><div class="metric">Fin de jornada estimado<b id="finish">—</b></div></div>
         <div class="table-wrap"><table><thead><tr><th>Unidad</th><th>Conductor</th><th>Orden de paradas</th><th>Carga</th><th>Viaje + servicio</th></tr></thead><tbody id="table"></tbody></table></div>
+      </section>
+      <section class="card hidden" id="compare-card">
+        <h2>Sin recalcular vs EcoRoute</h2>
+        <div class="legend"><span><i class="sw no"></i>Sin recalcular</span><span><i class="sw yes"></i>EcoRoute</span></div>
+        <h3>Tiempo hasta terminar (min)</h3>
+        <div id="cmp-chart"></div>
+        <h3>Ruta completada</h3>
+        <div id="cmp-progress"></div>
       </section>
     </div>
   </main>
@@ -310,14 +322,37 @@ function draw(keep=false){if(!result)return;if(!keep){playing=false;elapsed=0;au
   projection=m.project;vehicleLayer=m.layers.vehicles;
   $('distance').textContent=plan.total_distance_km.toFixed(2)+' km';$('duration').textContent=plan.total_travel_min.toFixed(1)+' min';$('finish').textContent=plan.completion_min.toFixed(1)+' min';$('table').replaceChildren();
   plan.trucks.forEach((t,i)=>{const f=result.fleet?.[i],tr=el('tr');[f?`${i+1} · ${f.code}`:t.truck_id,f?(f.driver_name||'Sin conductor'):'—',t.stop_ids.join(' → ')||'Sin paradas',t.load_kg+' kg',fmtMin(t.total_seconds)].forEach(v=>tr.appendChild(el('td',v)));$('table').appendChild(tr)});
-  $('event').disabled=busy;$('play').disabled=false;$('export').disabled=false;$('publish').disabled=!result.fleet;vehicles()}
+  $('event').disabled=busy;$('play').disabled=false;$('export').disabled=false;$('publish').disabled=!result.fleet;compareChart();vehicles()}
+/* ---------- Comparativa: ruta original sin recalcular vs EcoRoute ---------- */
+const comparable=()=>result?.without_program&&result?.replanned;
+// Una línea de barra: color, ancho relativo, texto visible y detalle al pasar el cursor.
+function barLine(kind,pct,label,extra,tip){const line=el('div',null,'bar-line'),track=el('div',null,'track'),bar=el('div',null,'bar '+kind);
+  bar.style.width=Math.max(0,Math.min(100,pct))+'%';track.append(bar,el('b',label));if(extra)track.appendChild(el('em',extra));line.title=tip;line.appendChild(track);return line}
+function cmpRow(name,sub,total){const row=el('div',null,'cmp-row'+(total?' total':'')),n=el('div',name,'name');if(sub)n.appendChild(el('span',sub));row.appendChild(n);return row}
+function compareChart(){show('compare-card',!!comparable());if(!comparable())return;
+  const no=result.without_program,yes=result.replanned,box=$('cmp-chart');box.replaceChildren();
+  const rows=no.trucks.map((t,i)=>{const f=result.fleet?.[i];return {name:'Unidad '+(i+1),sub:f?f.code:'',a:t.total_seconds/60,b:yes.trucks[i].total_seconds/60}}).filter(r=>r.a>0||r.b>0);
+  rows.push({name:'Jornada',sub:'última unidad',a:no.completion_min,b:yes.completion_min,total:true});
+  const max=Math.max(...rows.flatMap(r=>[r.a,r.b]),1);
+  for(const r of rows){const row=cmpRow(r.name,r.sub,r.total),d=r.a-r.b,pct=r.a?d/r.a*100:0;
+    row.append(barLine('no',r.a/max*100,r.a.toFixed(1),'',`${r.name} · Sin recalcular: ${r.a.toFixed(1)} min`),
+      barLine('yes',r.b/max*100,r.b.toFixed(1),Math.abs(d)>=.05?`${d>0?'−':'+'}${Math.abs(d).toFixed(1)} min (${d>0?'−':'+'}${Math.abs(pct).toFixed(0)}%)`:'igual',`${r.name} · EcoRoute: ${r.b.toFixed(1)} min`));box.appendChild(row)}
+  compareProgress()}
+function stopsDone(sc,t){let n=0;for(const tr of sc.trucks){let c=0;for(const l of tr.legs){c+=l.travel_seconds+l.service_seconds;if(c>t+1e-6)break;if(l.destination_id!=='DEPOT')n++}}return n}
+function compareProgress(){if(!comparable())return;const total=result.request.stops.length,box=$('cmp-progress');box.replaceChildren();
+  const row=cmpRow('Paradas atendidas',clockText(elapsed),true);
+  for(const [kind,sc,name] of [['no',result.without_program,'Sin recalcular'],['yes',result.replanned,'EcoRoute']]){const n=stopsDone(sc,elapsed),p=total?n/total*100:0;
+    row.appendChild(barLine(kind,p,p.toFixed(0)+'%',`${n}/${total}`,`${name}: ${n} de ${total} paradas a los ${clockText(elapsed)}`))}
+  box.appendChild(row)}
 function interpolate(coords,f){if(coords.length===1)return coords[0];let distances=coords.slice(1).map((c,i)=>Math.hypot((c[1]-coords[i][1])*Math.cos(c[0]*Math.PI/180),c[0]-coords[i][0])),total=distances.reduce((a,b)=>a+b,0),target=f*total;for(let i=0;i<distances.length;i++){if(target<=distances[i]){let q=distances[i]?target/distances[i]:0;return coords[i].map((v,j)=>v+(coords[i+1][j]-v)*q)}target-=distances[i]}return coords.at(-1)}
 function pathUntil(coords,f){const d=coords.slice(1).map((c,i)=>Math.hypot((c[1]-coords[i][1])*Math.cos(c[0]*Math.PI/180),c[0]-coords[i][0])),target=f*d.reduce((a,b)=>a+b,0);let acc=0,out=[coords[0]];for(let i=0;i<d.length&&acc+d[i]<=target;i++){acc+=d[i];out.push(coords[i+1])}return out}
 // Posición en el tiempo t: tramo actual (índice) y si está en servicio en la parada.
 function positionAt(legs,depot,t){let time=t,pos=[depot.lat,depot.lon];for(let i=0;i<legs.length;i++){const l=legs[i];if(time<l.travel_seconds)return {pos:interpolate(l.coordinates,time/Math.max(l.travel_seconds,.001)),leg:i,serving:false};time-=l.travel_seconds;pos=l.coordinates.at(-1);if(time<l.service_seconds)return {pos,leg:i,serving:true};time-=l.service_seconds}return {pos,leg:legs.length,serving:false}}
-function vehicles(){if(!result||!projection)return;vehicleLayer.replaceChildren();current().trucks.forEach((t,i)=>{let q=projection(positionAt(t.legs,result.request.depot,elapsed).pos);if(hit.unit===i+1&&performance.now()<hit.until)svgEl('circle',{cx:q[0],cy:q[1],r:20,fill:'none',stroke:'#c2410c','stroke-width':3,opacity:.5+.5*Math.sin(performance.now()/120)},vehicleLayer);svgEl('rect',{x:q[0]-10,y:q[1]-8,width:20,height:16,rx:3,fill:colors[i],stroke:'white','stroke-width':2},vehicleLayer);svgEl('text',{x:q[0]-3,y:q[1]+4},vehicleLayer).textContent=i+1})}
-function tick(now){if(playing&&result){elapsed=Math.min(elapsed+(now-last)/1000*Number($('speed').value),current().completion_min*60);vehicles();if(elapsed>=current().completion_min*60)playing=false;
-  else if($('auto-traffic').checked&&!busy&&autoCount<MAX_AUTO&&nextAuto!==null&&elapsed>=nextAuto){autoCount++;nextAuto=elapsed+180+Math.random()*300;trafficEvent()}}
+// Fin de la simulación: también espera a que termine la ruta sin recalcular.
+const simEnd=()=>Math.max(current().completion_min,comparable()?result.without_program.completion_min:0)*60;
+function vehicles(){if(!result||!projection)return;compareProgress();vehicleLayer.replaceChildren();current().trucks.forEach((t,i)=>{let q=projection(positionAt(t.legs,result.request.depot,elapsed).pos);if(hit.unit===i+1&&performance.now()<hit.until)svgEl('circle',{cx:q[0],cy:q[1],r:20,fill:'none',stroke:'#c2410c','stroke-width':3,opacity:.5+.5*Math.sin(performance.now()/120)},vehicleLayer);svgEl('rect',{x:q[0]-10,y:q[1]-8,width:20,height:16,rx:3,fill:colors[i],stroke:'white','stroke-width':2},vehicleLayer);svgEl('text',{x:q[0]-3,y:q[1]+4},vehicleLayer).textContent=i+1})}
+function tick(now){if(playing&&result){elapsed=Math.min(elapsed+(now-last)/1000*Number($('speed').value),simEnd());vehicles();if(elapsed>=simEnd())playing=false;
+  else if($('auto-traffic').checked&&!busy&&autoCount<MAX_AUTO&&nextAuto!==null&&elapsed>=nextAuto&&elapsed<current().completion_min*60){autoCount++;nextAuto=elapsed+180+Math.random()*300;trafficEvent()}}
   else if(hit.unit&&result&&projection&&now<hit.until+200)vehicles();
   if(drv.playing&&drv.data){drv.elapsed=Math.min(drv.elapsed+(now-last)/1000*Number($('d-speed').value),drv.data.route.total_seconds);if(drv.elapsed>=drv.data.route.total_seconds)drv.playing=false;driverVehicle()}
   last=now;requestAnimationFrame(tick)}requestAnimationFrame(tick);
@@ -354,12 +389,12 @@ async function trafficEvent(){if(busy||!result)return;const target=pickTarget();
     $('scenario').value='replanned';draw(true);elapsed=time;hit={unit:target.unit,until:performance.now()+4000};vehicles();logEvent(time,target);
     $('status').textContent=result.published?'Recorrido actualizado y enviado.':'Recorrido actualizado.';history()}
   catch(e){$('status').textContent='No se pudo aplicar la congestión: '+e.message}
-  finally{busy=false;$('event').disabled=false;if(elapsed<current().completion_min*60){if(nextAuto===null)nextAuto=elapsed+180;playing=true}}}
+  finally{busy=false;$('event').disabled=false;if(elapsed<simEnd()){if(nextAuto===null)nextAuto=elapsed+180;playing=true}}}
 $('event').onclick=trafficEvent;
 $('publish').onclick=async()=>{if(!result)return;const scenario=scenarioShown();$('publish').disabled=true;try{const d=await api('/plans/'+result.id+'/publish',{method:'POST',body:{scenario}});$('status').textContent=d.drivers.length?'Ruta enviada: '+d.drivers.join(', ')+'.':'Ningún camión del plan tiene conductor.';history()}catch(e){$('status').textContent='Error: '+e.message}finally{$('publish').disabled=false}};
 $('refresh').onclick=history;
 $('history').onchange=async()=>{if(!$('history').value)return;try{result=await api('/plans/'+encodeURIComponent($('history').value));$('event-log').replaceChildren();$('scenario').value=result.replanned?'replanned':'baseline';draw()}catch(e){$('status').textContent=e.message}};
-$('scenario').onchange=()=>draw(true);$('play').onclick=()=>{if(elapsed>=current().completion_min*60){elapsed=0;autoCount=0}if(nextAuto===null||nextAuto<elapsed)nextAuto=elapsed+60+Math.random()*180;playing=true};$('pause').onclick=()=>playing=false;$('reset').onclick=()=>{playing=false;elapsed=0;vehicles()};
+$('scenario').onchange=()=>draw(true);$('play').onclick=()=>{if(elapsed>=simEnd()){elapsed=0;autoCount=0}if(nextAuto===null||nextAuto<elapsed)nextAuto=elapsed+60+Math.random()*180;playing=true};$('pause').onclick=()=>playing=false;$('reset').onclick=()=>{playing=false;elapsed=0;vehicles()};
 $('export').onclick=()=>{let u=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='ecoroute-'+result.id+'.json';a.click();URL.revokeObjectURL(u)};
 
 /* ---------- Vista del conductor ---------- */

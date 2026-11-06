@@ -174,3 +174,21 @@ def test_plan_from_catalog_with_chosen_trucks(monkeypatch, client, admin, g):  #
 
     assert c.post(url, json=dict(truck_ids=[libre['id']]), headers=h).status_code == 422
     assert c.post(url, json=dict(truck_ids=[trucks[0]['id'], trucks[0]['id']]), headers=h).status_code == 422
+
+
+def test_without_program_comparison(monkeypatch, client, admin, g):  # noqa: F811
+    monkeypatch.setattr(api, 'graph', lambda: g)
+    c, h = client, admin
+    body = dict(depot=dict(lat=19.43, lon=-99.14), trucks=1,
+                stops=[dict(id='A', lat=19.43, lon=-99.139, demand_kg=10, service_min=1), dict(id='B', lat=19.431, lon=-99.139, demand_kg=10, service_min=1)])
+    zone = dict(lat=19.43, lon=-99.1395, radius_m=25, factor=10)
+    run = c.post('/api/v1/plans', json=dict(body, traffic=zone), headers=h).json()
+    # Sin recalcular = ruta base con la congestión, igual que la comparación existente.
+    assert abs(run['without_program']['total_travel_min'] - run['comparison']['original_under_traffic_min']) < 1e-9
+    assert run['without_program']['trucks'][0]['stop_ids'] == run['baseline']['trucks'][0]['stop_ids']
+
+    first = c.post('/api/v1/events', json=dict(run_id=run['id'], elapsed_seconds=0, scenario='replanned', traffic=dict(zone, lat=19.4305)), headers=h).json()
+    assert first['original_plan'] == run['baseline'] and first['traffic_starts'] == [0, 0]
+    second = c.post('/api/v1/events', json=dict(run_id=first['id'], elapsed_seconds=30, scenario='replanned', traffic=dict(zone, lon=-99.1392)), headers=h).json()
+    assert second['original_plan'] == run['baseline'] and second['traffic_starts'] == [0, 0, 30]
+    assert second['without_program']['completion_min'] >= second['replanned']['completion_min'] - 1e-9
