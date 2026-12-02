@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EcoRoute · Centro de rutas</title>
+<title>EcoRoutes</title>
 <style>
 :root{font-family:system-ui,sans-serif;color:#152e33;background:#f0f5f3}*{box-sizing:border-box}body{margin:0;background:#f0f5f3}
 header{background:#123e37;color:white;padding:20px 30px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:25px;margin:0}header small{color:#a9d8c4}
@@ -31,19 +31,44 @@ svg text{font:12px system-ui;paint-order:stroke;stroke:white;stroke-width:3px;fi
 .stops{padding-left:22px;margin:12px 0}.stops li{margin-bottom:12px;font-size:14px;line-height:1.45}.stops li span{display:block;font-size:12px;color:#637b72}
 .sim{margin:12px 0;font-size:13px}.sim summary{cursor:pointer;font-weight:600;color:#185c45}
 .summary-list{list-style:none;padding:0;margin:0 0 6px;font-size:13px;line-height:1.5}.summary-list li{margin-bottom:6px}.warn{color:#8a5a00}
-.driver{padding:12px 16px;max-width:1600px;margin:auto}.driver-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;font-size:14px}svg.map.full{height:calc(100vh - 250px);min-height:360px;background:white;border:1px solid #dce6df}.d-controls{flex-wrap:wrap}.d-controls>*{flex:1 1 120px}#d-pos{padding:4px 0;font-weight:600}
+
 .log{margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.5;max-height:220px;overflow:auto}.log li{margin-bottom:6px}.log li.new{animation:flash 2.5s}.log b{color:#9b2c1c}
 #compare-card h3{font-size:14px;margin:18px 0 6px}.legend{display:flex;gap:16px;font-size:13px;color:#3d5550}.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}.sw.no,.bar.no{background:#c8641e}.sw.yes,.bar.yes{background:#167653}
 .cmp-row{display:grid;grid-template-columns:150px 1fr;gap:2px 12px;align-items:center;padding:6px 0;border-bottom:1px solid #eef3f0;font-size:13px}.cmp-row:last-child{border-bottom:0}.cmp-row .name{grid-row:span 2;line-height:1.35}.cmp-row .name span{display:block;font-size:12px;color:#637b72}.cmp-row.total .name{font-weight:700}
 .bar-line{display:flex;align-items:center;gap:8px;min-width:0;cursor:default}.bar-line:hover .bar{filter:brightness(1.15)}.track{flex:1;min-width:0;display:flex;align-items:center;gap:8px}.bar{height:14px;border-radius:0 4px 4px 0;min-width:2px;}.bar-line b{font-weight:600;white-space:nowrap;color:#152e33}.bar-line em{font-style:normal;color:#637b72;white-space:nowrap}
 @media(max-width:600px){.cmp-row{grid-template-columns:1fr}.cmp-row .name{grid-row:auto}}
 @keyframes flash{from{background:#ffe1c2}to{background:transparent}}
+.scn{text-align:left;background:#e6f1eb;color:#185c45;line-height:1.35}.scn span{display:block;font-size:12px;color:#3d5550;margin-top:2px}.scn:hover:not(:disabled){background:#d6eadf}
+.scn-metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}.scn-metrics .metric b{font-size:22px}.metric.no{background:#fbeadf}.metric.yes{background:#dcefe5}
+.alert{background:#fff2d4;border:2px solid #e8590c;border-radius:10px;padding:12px 16px;margin-bottom:8px;animation:pulse 1.2s 3}.alert b{color:#9b2c1c;font-size:16px}.alert span{display:block;margin-top:4px;font-size:14px}.alert .row button{margin-top:10px}
+.alert.decided{animation:none;border-color:#c6d8ce;background:#f4f8f6}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(232,89,12,.25)}}
+/* Planificación: sólo el mapa; los controles van en un panel lateral. */
+#tab-plan{display:block;padding:0;max-width:none}
+.stage{position:relative;height:calc(100vh - 128px);min-height:420px;background:#f4f7f5}
+svg.map.stage-map,svg.map.d-full{height:100%;border-radius:0;border:0;display:block}
+.stage-bar{position:absolute;left:16px;bottom:16px;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100% - 32px);background:rgba(255,255,255,.94);padding:8px;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.15)}
+.stage-bar button,.stage-bar select{width:auto;margin:0;padding:8px 14px}
+.stage-bar .bar-toggle{padding:8px 12px;font-weight:700}
+/* Barra minimizada: sólo queda un botón pequeño y translúcido para volver a abrirla. */
+.stage-bar.min{padding:4px;background:rgba(255,255,255,.6);box-shadow:none;left:8px;bottom:8px;right:auto}.stage-bar.min>*:not(.bar-toggle){display:none}.stage-bar.min:hover{background:rgba(255,255,255,.94)}
+.map-toast{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:#123e37;color:white;padding:8px 18px;border-radius:20px;font-size:14px;font-weight:600;box-shadow:0 2px 12px rgba(0,0,0,.2);pointer-events:none}
+.attrib{position:absolute;right:6px;bottom:4px;font-size:11px;color:#637b72;background:rgba(255,255,255,.75);padding:1px 4px;border-radius:4px}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);overflow:auto;background:#f0f5f3;box-shadow:-4px 0 24px rgba(0,0,0,.18);padding:16px;transform:translateX(105%);transition:transform .25s;z-index:20}.drawer.open{transform:none}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.drawer-head h2{margin:0}.drawer-head button{width:auto;margin:0}
+.drawer .metric{padding:12px}.drawer .metric b{font-size:18px}.drawer .scn-metrics{grid-template-columns:1fr 1fr}.drawer .cmp-row{grid-template-columns:96px 1fr}
+/* Conductor: sólo el mapa. */
+body.driver-mode{height:100vh;display:flex;flex-direction:column}body.driver-mode #driver-view{flex:1;min-height:0;padding:0;max-width:none}
+.d-stage{position:relative;height:100%;background:white}
+.d-overlay{position:absolute;top:12px;left:12px;right:12px;max-width:680px;margin:0 auto;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+.d-message{position:absolute;top:40%;left:16px;right:16px;text-align:center;font-size:16px;color:#3d5550}
+@media(max-width:600px){.stage{height:calc(100vh - 170px)}.stage-bar{left:8px;right:8px;bottom:8px;max-width:none}}
 @media(max-width:900px){main{grid-template-columns:1fr;padding:14px 16px}.metrics{grid-template-columns:1fr}svg.map{height:380px}header{padding:16px}}
 </style>
 </head>
 <body>
 <header>
-  <div><h1>EcoRoute <small>/ Centro de rutas</small></h1><small>Cuauhtémoc · Recolección de residuos</small></div>
+  <h1>EcoRoutes</h1>
   <div id="who" class="hidden"><span id="who-name"></span><span class="badge" id="who-role"></span><button id="logout">Cerrar sesión</button></div>
 </header>
 
@@ -76,7 +101,14 @@ svg text{font:12px system-ui;paint-order:stroke;stroke:white;stroke-width:3px;fi
   </nav>
 
   <main id="tab-plan" class="tab">
-    <aside>
+    <section class="stage">
+      <svg id="map" class="map stage-map" viewBox="0 0 1000 650" role="img" aria-label="Mapa vial y camiones"></svg>
+      <div class="stage-bar" id="stage-bar"><button class="secondary bar-toggle" id="bar-toggle" title="Minimizar barra" aria-label="Minimizar barra" aria-expanded="true">–</button><button class="secondary" id="drawer-open">☰ Controles</button><button id="play" disabled>Simular recorrido</button><button class="secondary" id="pause">Pausar</button><button class="secondary" id="reset">Reiniciar</button><select id="speed" aria-label="Velocidad"><option value="30">30×</option><option value="120" selected>120×</option><option value="600">600×</option></select></div>
+      <div class="map-toast hidden" id="map-toast" role="status"></div>
+      <span class="attrib">© OpenStreetMap contributors · ODbL</span>
+    </section>
+    <aside class="drawer" id="drawer" aria-label="Controles">
+      <div class="drawer-head"><h2>Controles</h2><button class="secondary" id="drawer-close">Cerrar ✕</button></div>
       <section class="card">
         <h2>Jornada</h2>
         <div id="summary">Cargando catálogos…</div>
@@ -92,24 +124,37 @@ svg text{font:12px system-ui;paint-order:stroke;stroke:white;stroke-width:3px;fi
         <div class="status" id="status" role="status" aria-live="polite"></div>
       </section>
       <section class="card">
+        <h2>Escenarios de prueba</h2>
+        <label for="scn-unit">Unidad afectada</label>
+        <select id="scn-unit"><option value="">Automática</option></select>
+        <button class="scn" data-kind="congest_75" disabled><b>1 · 3/4 del trayecto congestionado</b></button>
+        <button class="scn" data-kind="congest_50" disabled><b>2 · Mitad del trayecto congestionada</b></button>
+        <button class="scn" data-kind="driver_ignores" disabled><b>3 · El conductor recibe la alerta</b></button>
+        <button class="scn" data-kind="unavoidable" disabled><b>4 · Congestión inevitable</b></button>
+      </section>
+      <section class="card">
         <h2>Historial y envío a conductores</h2>
         <select id="history" aria-label="Planes guardados"><option value="">Seleccionar plan</option></select>
         <button class="secondary" id="refresh">Actualizar historial</button>
         <button id="publish" disabled>Enviar escenario mostrado a conductores</button>
         <button class="secondary" id="export" disabled>Exportar resultado JSON</button>
       </section>
-    </aside>
-    <div>
       <section class="card">
-        <div class="row"><h2>Red vial y recorridos</h2><select id="scenario" aria-label="Escenario"><option value="baseline">Ruta base</option><option value="replanned">Replanificación con congestión</option></select></div>
-        <svg id="map" class="map" viewBox="0 0 1000 650" role="img" aria-label="Mapa vial y camiones"></svg>
-        <div class="row"><button id="play" disabled>Simular recorrido</button><button class="secondary" id="pause">Pausar</button><button class="secondary" id="reset">Reiniciar</button><button class="secondary" id="event" disabled>Tráfico aleatorio</button><select id="speed" aria-label="Velocidad"><option value="30">30×</option><option value="120" selected>120×</option><option value="600">600×</option></select></div>
+        <h2>Recorrido</h2>
+        <label for="scenario">Escenario mostrado en el mapa</label>
+        <select id="scenario"><option value="baseline">Ruta base</option><option value="replanned">Replanificación con congestión</option></select>
+        <button class="secondary" id="event" disabled>Tráfico aleatorio</button>
         <label class="check"><input type="checkbox" id="auto-traffic" checked> Congestión automática</label>
         <ol class="log" id="event-log"></ol>
       </section>
       <section class="card">
         <div class="metrics"><div class="metric">Distancia total<b id="distance">—</b></div><div class="metric">Tiempo de viaje total<b id="duration">—</b></div><div class="metric">Fin de jornada estimado<b id="finish">—</b></div></div>
         <div class="table-wrap"><table><thead><tr><th>Unidad</th><th>Conductor</th><th>Orden de paradas</th><th>Carga</th><th>Viaje + servicio</th></tr></thead><tbody id="table"></tbody></table></div>
+      </section>
+      <section class="card hidden" id="scn-result">
+        <h2 id="scn-title"></h2>
+        <div class="scn-metrics" id="scn-metrics"></div>
+        <p class="notice hidden" id="scn-decision"></p>
       </section>
       <section class="card hidden" id="compare-card">
         <h2>Sin recalcular vs EcoRoute</h2>
@@ -119,7 +164,7 @@ svg text{font:12px system-ui;paint-order:stroke;stroke:white;stroke-width:3px;fi
         <h3>Ruta completada</h3>
         <div id="cmp-progress"></div>
       </section>
-    </div>
+    </aside>
   </main>
 
   <main id="tab-points" class="tab hidden">
@@ -180,11 +225,15 @@ svg text{font:12px system-ui;paint-order:stroke;stroke:white;stroke-width:3px;fi
 
 <!-- Conductores -->
 <div id="driver-view" class="driver hidden">
-  <div class="driver-bar"><span id="d-info">Cargando…</span><button class="secondary inline" id="d-refresh">Actualizar</button></div>
-  <svg id="d-map" class="map full" viewBox="0 0 1000 650" role="img" aria-label="Mapa de mi ruta"></svg>
-  <div class="row d-controls"><button id="d-play" disabled>Simular recorrido</button><button class="secondary" id="d-pause">Pausar</button><button class="secondary" id="d-reset">Reiniciar</button><select id="d-speed" aria-label="Velocidad"><option value="30">30×</option><option value="120" selected>120×</option><option value="600">600×</option></select></div>
-  <p class="status" id="d-pos"></p>
-  <p class="muted">© OpenStreetMap contributors · ODbL</p>
+  <div class="d-stage">
+    <svg id="d-map" class="map d-full" viewBox="0 0 1000 650" role="img" aria-label="Mapa de mi ruta"></svg>
+    <div class="alert d-overlay hidden" id="d-alert" role="alert">
+      <b>⚠ Congestión en tu ruta</b><span id="d-alert-text"></span>
+      <div class="row" id="d-alert-actions"><button id="d-follow">Seguir ruta de EcoRoutes</button><button class="secondary" id="d-own">Seguir mi ruta anterior</button></div>
+    </div>
+    <p class="d-message hidden" id="d-info">Cargando…</p>
+    <span class="attrib">© OpenStreetMap contributors · ODbL</span>
+  </div>
 </div>
 
 <script>
@@ -208,7 +257,7 @@ function svgEl(type,attrs,parent){let e=document.createElementNS(NS,type);Object
 const round6=v=>Math.round(v*1e6)/1e6, fmtMin=s=>(s/60).toFixed(1)+' min';
 
 /* ---------- Mapa SVG reutilizable ---------- */
-function renderMap(svg,{routes,points,traffic,ghosts=[]}){
+function renderMap(svg,{routes,points,traffic,ghosts=[],fresh=1}){
   const zones=Array.isArray(traffic)?traffic:traffic?[traffic]:[];
   svg.replaceChildren();const layers=Object.fromEntries(['roads','routes','points','vehicles'].map(k=>[k,svgEl('g',{},svg)]));
   const coords=routes.flatMap(r=>r.coords).concat(points.map(p=>[p.lat,p.lon]));
@@ -216,15 +265,24 @@ function renderMap(svg,{routes,points,traffic,ghosts=[]}){
   let xs=coords.map(c=>c[1]),ys=coords.map(c=>c[0]),minx=Math.min(...xs),maxx=Math.max(...xs),miny=Math.min(...ys),maxy=Math.max(...ys),scale=Math.min(900/Math.max(maxx-minx,.003),550/Math.max(maxy-miny,.003));
   const project=c=>[500+(c[1]-(minx+maxx)/2)*scale,325-(c[0]-(miny+maxy)/2)*scale];
   for(let line of roads)svgEl('polyline',{points:line.map(c=>project(c).join(',')).join(' '),fill:'none',stroke:'#d4dfd7','stroke-width':1.3},layers.roads);
-  zones.forEach((z,i)=>{const p=project([z.lat,z.lon]),r=z.radius_m/111000*scale,latest=i===zones.length-1;
-    const c=svgEl('circle',{cx:p[0],cy:p[1],r,fill:latest?'#e8590c':'#fbb63b','fill-opacity':latest?.25:.15,stroke:latest?'#c2410c':'#dd951b','stroke-width':2},layers.points);
+  // Un corredor son muchas zonas seguidas: sólo se rotula una de cada grupo cercano.
+  const labeled=[];
+  zones.forEach((z,i)=>{const p=project([z.lat,z.lon]),r=z.radius_m/111000*scale,latest=i>=zones.length-fresh;
+    const c=svgEl('circle',{cx:p[0],cy:p[1],r,fill:latest?'#e8590c':'#fbb63b','fill-opacity':latest?.25:.15,stroke:latest?'#c2410c':'#dd951b','stroke-width':fresh>1?1:2},layers.points);
     if(latest)svgEl('animate',{attributeName:'fill-opacity',values:'.35;.1;.35',dur:'1.6s',repeatCount:'indefinite'},c);
-    svgEl('text',{x:p[0]+r+4,y:p[1]},layers.points).textContent='Congestión ×'+z.factor});
+    if(!labeled.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<140)){labeled.push(p);svgEl('text',{x:p[0]+r+4,y:p[1]},layers.points).textContent='Congestión ×'+z.factor}});
   for(let g of ghosts)svgEl('polyline',{points:g.coords.map(c=>project(c).join(',')).join(' '),fill:'none',stroke:g.color,'stroke-width':3,'stroke-dasharray':'7 6',opacity:.45},layers.routes);
-  for(let r of routes)svgEl('polyline',{points:r.coords.map(c=>project(c).join(',')).join(' '),fill:'none',stroke:r.color,'stroke-width':4,opacity:.8},layers.routes);
+  for(let r of routes){const pl=svgEl('polyline',{points:r.coords.map(c=>project(c).join(',')).join(' '),fill:'none',stroke:r.color,'stroke-width':r.animate?5:4,opacity:.8},layers.routes);if(r.animate)drawIn(pl)}
   for(let p of points){let q=project([p.lat,p.lon]);svgEl('circle',{cx:q[0],cy:q[1],r:p.depot?7:5,fill:p.depot?'#9b2c1c':'#173d37'},layers.points);svgEl('text',{x:q[0]+8,y:q[1]-8},layers.points).textContent=p.label}
   return {project,layers};
 }
+// La ruta nueva se traza sobre el mapa, de su inicio a su fin.
+function drawIn(pl){const len=pl.getTotalLength();if(!len||!pl.animate)return;pl.style.strokeDasharray=len;
+  const a=pl.animate([{strokeDashoffset:len},{strokeDashoffset:0}],{duration:1800,easing:'ease-in-out',fill:'forwards'});a.onfinish=()=>{pl.style.strokeDasharray='';a.cancel()}}
+// Índice del primer tramo que cambió entre dos rutas.
+function changedFrom(newLegs,oldLegs){let k=0;while(k<newLegs.length&&k<oldLegs.length&&JSON.stringify(newLegs[k].edges)===JSON.stringify(oldLegs[k].edges))k++;return k}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function toast(text){const e=$('map-toast');if(!e)return;e.textContent=text;show('map-toast',!!text)}
 async function loadRoads(){try{roads=(await api('/network')).roads}catch(e){console.warn('Red de fondo no disponible',e)}}
 
 /* ---------- Geocodificación ---------- */
@@ -248,10 +306,15 @@ function signedIn(d){setToken(d.token);me=d.user;show('login-view',false);enter(
 $('login-form').onsubmit=async e=>{e.preventDefault();$('login-msg').textContent='';try{signedIn(await api('/auth/login',{method:'POST',body:{username:$('login-user').value.trim(),password:$('login-pass').value}}))}catch(err){$('login-msg').textContent=err.message}};
 $('setup-form').onsubmit=async e=>{e.preventDefault();$('setup-msg').textContent='';try{signedIn(await api('/auth/setup',{method:'POST',body:{full_name:$('setup-name').value.trim(),username:$('setup-user').value.trim(),password:$('setup-pass').value}}))}catch(err){$('setup-msg').textContent=err.message}};
 $('logout').onclick=async()=>{try{await api('/auth/logout',{method:'POST'})}catch{}setToken(null);location.reload()};
+const drawer=open=>$('drawer').classList.toggle('open',open);
+$('drawer-open').onclick=()=>drawer(true);
+function minimizeBar(min){$('stage-bar').classList.toggle('min',min);const b=$('bar-toggle');b.textContent=min?'▸':'–';b.title=min?'Mostrar barra':'Minimizar barra';b.setAttribute('aria-label',b.title);b.setAttribute('aria-expanded',String(!min));try{localStorage.setItem('ecoroute.barMin',min?'1':'')}catch{}}
+$('bar-toggle').onclick=()=>minimizeBar(!$('stage-bar').classList.contains('min'));
+try{if(localStorage.getItem('ecoroute.barMin'))minimizeBar(true)}catch{}$('drawer-close').onclick=()=>drawer(false);
 function enter(){
   show('who',true);$('who-name').textContent=me.full_name;$('who-role').textContent=me.role==='admin'?'Administrativo':'Conductor';
-  if(me.role==='admin'){show('admin-view',true);reloadCatalogs();history();loadRoads()}
-  else{show('driver-view',true);loadRoads().then(()=>loadMyRoute());setInterval(()=>loadMyRoute(true),20000)}
+  if(me.role==='admin'){show('admin-view',true);drawer(true);reloadCatalogs();history();loadRoads()}
+  else{document.body.classList.add('driver-mode');show('driver-view',true);loadRoads().then(()=>loadMyRoute());setInterval(()=>loadMyRoute(true),3000)}
 }
 
 /* ---------- Pestañas ---------- */
@@ -311,18 +374,57 @@ $('sample-points').onclick=async()=>{const sample=[['BASE','Depósito',19.4326,-
 /* ---------- Planificación ---------- */
 function current(){return result?.[$('scenario').value]||result?.baseline}
 function scenarioShown(){return result?.[$('scenario').value]?$('scenario').value:'baseline'}
-function zonesShown(){const all=result.traffic_events||(result.request.traffic?[result.request.traffic]:[]);if(scenarioShown()==='replanned')return all;return result.event?all.slice(0,-1):[]}
+function zonesShown(){const all=result.traffic_events||(result.request.traffic?[result.request.traffic]:[]);if(scenarioShown()==='replanned')return all;return result.event?all.slice(0,all.length-(result.event.zones_added||1)):[]}
 function ghostRoutes(){if(!result.event||scenarioShown()!=='replanned')return [];const out=[];
-  result.replanned.trucks.forEach((t,i)=>{const old=result.baseline.trucks[i];let k=0;while(k<t.legs.length&&k<old.legs.length&&JSON.stringify(t.legs[k].edges)===JSON.stringify(old.legs[k].edges))k++;
-    for(const l of old.legs.slice(k))out.push({coords:l.coordinates,color:colors[i]})});return out}
-function draw(keep=false){if(!result)return;if(!keep){playing=false;elapsed=0;autoCount=0;nextAuto=null}const plan=current(),depot=result.request.depot;
-  const m=renderMap($('map'),{routes:plan.trucks.flatMap((t,i)=>t.legs.map(l=>({coords:l.coordinates,color:colors[i]}))),
-    points:[{...depot,label:'DEPÓSITO',depot:true},...result.request.stops.map(s=>({...s,label:s.id}))],
-    traffic:zonesShown(),ghosts:ghostRoutes()});
+  result.replanned.trucks.forEach((t,i)=>{const old=result.baseline.trucks[i];for(const l of old.legs.slice(changedFrom(t.legs,old.legs)))out.push({coords:l.coordinates,color:colors[i]})});return out}
+// animate: los tramos que cambiaron con el último recálculo se trazan en vivo.
+function planRoutes(plan,animate){return plan.trucks.flatMap((t,i)=>{const k=animate?changedFrom(t.legs,result.baseline.trucks[i].legs):t.legs.length;
+  return t.legs.map((l,j)=>({coords:l.coordinates,color:colors[i],animate:j>=k}))})}
+const mapPoints=()=>[{...result.request.depot,label:'DEPÓSITO',depot:true},...result.request.stops.map(s=>({...s,label:s.id}))];
+function draw(keep=false,animate=false){if(!result)return;if(!keep){playing=false;elapsed=0;autoCount=0;nextAuto=null;pendingScenario=null}const plan=current();
+  const m=renderMap($('map'),{routes:planRoutes(plan,animate&&!!result.event&&scenarioShown()==='replanned'),points:mapPoints(),
+    traffic:zonesShown(),ghosts:ghostRoutes(),fresh:result.event?.zones_added||1});
   projection=m.project;vehicleLayer=m.layers.vehicles;
   $('distance').textContent=plan.total_distance_km.toFixed(2)+' km';$('duration').textContent=plan.total_travel_min.toFixed(1)+' min';$('finish').textContent=plan.completion_min.toFixed(1)+' min';$('table').replaceChildren();
   plan.trucks.forEach((t,i)=>{const f=result.fleet?.[i],tr=el('tr');[f?`${i+1} · ${f.code}`:t.truck_id,f?(f.driver_name||'Sin conductor'):'—',t.stop_ids.join(' → ')||'Sin paradas',t.load_kg+' kg',fmtMin(t.total_seconds)].forEach(v=>tr.appendChild(el('td',v)));$('table').appendChild(tr)});
-  $('event').disabled=busy;$('play').disabled=false;$('export').disabled=false;$('publish').disabled=!result.fleet;compareChart();vehicles()}
+  $('event').disabled=busy;$('play').disabled=false;$('export').disabled=false;$('publish').disabled=!result.fleet;
+  const sel=$('scn-unit'),chosen=sel.value;sel.replaceChildren(new Option('Automática',''));plan.trucks.forEach((t,i)=>sel.add(new Option(unitName(i+1),i+1)));if(chosen<=plan.trucks.length)sel.value=chosen;
+  document.querySelectorAll('.scn').forEach(b=>b.disabled=busy||!!pendingScenario);
+  compareChart();scenarioCard();vehicles()}
+/* ---------- Escenarios de prueba ---------- */
+const scenarioUnit=()=>result?.scenario_test&&result.kept&&scenarioShown()==='replanned'?result.scenario_test.unit:0;
+function metric(label,value,cls){const m=el('div',null,'metric'+(cls?' '+cls:''));m.append(document.createTextNode(label),el('b',value));return m}
+let decisionTimer=null;
+function scenarioCard(){const sc=result?.scenario_test;show('scn-result',!!sc);clearInterval(decisionTimer);decisionTimer=null;show('scn-decision',false);if(!sc)return;
+  const u=sc.unit,kept=result.kept.trucks[u-1],eco=result.replanned.trucks[u-1],ignores=sc.kind==='driver_ignores';
+  $('scn-title').textContent=sc.title;
+  const d=(kept.total_seconds-eco.total_seconds)/60;
+  $('scn-metrics').replaceChildren(metric('Sin recalcular',fmtMin(kept.total_seconds),'no'),metric('Cálculo de ruta con EcoRoutes',fmtMin(eco.total_seconds),'yes'));
+  // Sin ruta enviada no hay decisión que mostrar.
+  if(ignores&&result.published){show('scn-decision',true);
+    const poll=async()=>{try{const id=result.id,ds=await api('/plans/'+id+'/decisions');if(id!==result?.id)return;const mine=ds.find(x=>x.unit===u),who=result.fleet?.[u-1]?.driver_name||'El conductor';
+      $('scn-decision').textContent=!mine?`Alerta enviada. Esperando la decisión de ${who}…`:mine.decision==='own'?`${who} decidió seguir su ruta anterior (${new Date(mine.decided).toLocaleTimeString()}). Tardará ${fmtMin(kept.total_seconds)} en vez de ${fmtMin(eco.total_seconds)}: pierde ${d.toFixed(1)} min.`:`${who} aceptó la ruta de EcoRoute (${new Date(mine.decided).toLocaleTimeString()}). Ahorra ${d.toFixed(1)} min.`}catch{}};
+    poll();decisionTimer=setInterval(poll,4000)}}
+function logScenario(time){const sc=result.scenario_test,i=result.event.impact.find(x=>x.unit===sc.unit),li=el('li',null,'new');
+  li.append(el('b',clockText(time)+' · '+sc.title.split(' · ')[0]+' · '+unitName(sc.unit)),document.createTextNode(`: ${sc.title.split(' · ')[1].toLowerCase()}. ${i.before_min.toFixed(1)} → ${i.after_min.toFixed(1)} min de viaje.`));$('event-log').prepend(li)}
+async function showRecalc(next,time,unit){
+  const m=renderMap($('map'),{routes:planRoutes(current(),false),points:mapPoints(),traffic:next.traffic_events,ghosts:ghostRoutes(),fresh:next.event.zones_added||1});
+  projection=m.project;vehicleLayer=m.layers.vehicles;hit={unit,until:performance.now()+5500};vehicles();toast('Congestión detectada');await sleep(1400);
+  result=next;$('scenario').value='replanned';draw(true,true);elapsed=time;vehicles();toast('EcoRoutes recalculó la ruta');await sleep(2100);toast('')}
+// Los casos se disparan con los camiones ya en camino, para ver el cambio de ruta en vivo.
+let pendingScenario=null;
+function runScenario(kind){if(busy||!result||pendingScenario)return;$('auto-traffic').checked=false;drawer(false);
+  if(elapsed>=current().completion_min*60*.9){elapsed=0}
+  const lead=Math.min(2*Number($('speed').value),.25*current().completion_min*60);
+  pendingScenario={kind,at:elapsed+Math.max(lead,20)};document.querySelectorAll('.scn').forEach(b=>b.disabled=true);playing=true}
+async function applyScenario(kind){busy=true;playing=false;const time=elapsed;$('status').textContent='Aplicando escenario…';
+  try{const unit=$('scn-unit').value;
+    const next=await api('/scenarios',{method:'POST',body:{run_id:result.id,kind,elapsed_seconds:time,scenario:scenarioShown(),...(unit?{unit:Number(unit)}:{})}});
+    await showRecalc(next,time,next.scenario_test.unit);logScenario(time);
+    $('status').textContent=result.published?'Escenario aplicado y enviado.':'Escenario aplicado.';history()}
+  catch(e){$('status').textContent='No se pudo aplicar el escenario: '+e.message}
+  finally{busy=false;draw(true);if(elapsed<simEnd())playing=true}}
+document.querySelectorAll('.scn').forEach(b=>b.onclick=()=>runScenario(b.dataset.kind));
 /* ---------- Comparativa: ruta original sin recalcular vs EcoRoute ---------- */
 const comparable=()=>result?.without_program&&result?.replanned;
 // Una línea de barra: color, ancho relativo, texto visible y detalle al pasar el cursor.
@@ -349,19 +451,23 @@ function pathUntil(coords,f){const d=coords.slice(1).map((c,i)=>Math.hypot((c[1]
 // Posición en el tiempo t: tramo actual (índice) y si está en servicio en la parada.
 function positionAt(legs,depot,t){let time=t,pos=[depot.lat,depot.lon];for(let i=0;i<legs.length;i++){const l=legs[i];if(time<l.travel_seconds)return {pos:interpolate(l.coordinates,time/Math.max(l.travel_seconds,.001)),leg:i,serving:false};time-=l.travel_seconds;pos=l.coordinates.at(-1);if(time<l.service_seconds)return {pos,leg:i,serving:true};time-=l.service_seconds}return {pos,leg:legs.length,serving:false}}
 // Fin de la simulación: también espera a que termine la ruta sin recalcular.
-const simEnd=()=>Math.max(current().completion_min,comparable()?result.without_program.completion_min:0)*60;
-function vehicles(){if(!result||!projection)return;compareProgress();vehicleLayer.replaceChildren();current().trucks.forEach((t,i)=>{let q=projection(positionAt(t.legs,result.request.depot,elapsed).pos);if(hit.unit===i+1&&performance.now()<hit.until)svgEl('circle',{cx:q[0],cy:q[1],r:20,fill:'none',stroke:'#c2410c','stroke-width':3,opacity:.5+.5*Math.sin(performance.now()/120)},vehicleLayer);svgEl('rect',{x:q[0]-10,y:q[1]-8,width:20,height:16,rx:3,fill:colors[i],stroke:'white','stroke-width':2},vehicleLayer);svgEl('text',{x:q[0]-3,y:q[1]+4},vehicleLayer).textContent=i+1})}
+const simEnd=()=>Math.max(current().completion_min,comparable()?result.without_program.completion_min:0,scenarioUnit()?result.kept.completion_min:0)*60;
+function vehicles(){if(!result||!projection)return;compareProgress();vehicleLayer.replaceChildren();
+  // Escenario de prueba: la misma unidad siguiendo su ruta anterior sin recalcular.
+  const su=scenarioUnit();if(su){const q=projection(positionAt(result.kept.trucks[su-1].legs,result.request.depot,elapsed).pos);
+    svgEl('rect',{x:q[0]-10,y:q[1]-8,width:20,height:16,rx:3,fill:'#c8641e',stroke:'white','stroke-width':2},vehicleLayer);svgEl('text',{x:q[0]-3,y:q[1]+4},vehicleLayer).textContent=su;
+    svgEl('text',{x:q[0]+13,y:q[1]-10},vehicleLayer).textContent='sin recalcular'}current().trucks.forEach((t,i)=>{let q=projection(positionAt(t.legs,result.request.depot,elapsed).pos);if(hit.unit===i+1&&performance.now()<hit.until)svgEl('circle',{cx:q[0],cy:q[1],r:20,fill:'none',stroke:'#c2410c','stroke-width':3,opacity:.5+.5*Math.sin(performance.now()/120)},vehicleLayer);svgEl('rect',{x:q[0]-10,y:q[1]-8,width:20,height:16,rx:3,fill:colors[i],stroke:'white','stroke-width':2},vehicleLayer);svgEl('text',{x:q[0]-3,y:q[1]+4},vehicleLayer).textContent=i+1})}
 function tick(now){if(playing&&result){elapsed=Math.min(elapsed+(now-last)/1000*Number($('speed').value),simEnd());vehicles();if(elapsed>=simEnd())playing=false;
+  else if(pendingScenario&&!busy&&elapsed>=pendingScenario.at){const k=pendingScenario.kind;pendingScenario=null;applyScenario(k)}
   else if($('auto-traffic').checked&&!busy&&autoCount<MAX_AUTO&&nextAuto!==null&&elapsed>=nextAuto&&elapsed<current().completion_min*60){autoCount++;nextAuto=elapsed+180+Math.random()*300;trafficEvent()}}
   else if(hit.unit&&result&&projection&&now<hit.until+200)vehicles();
-  if(drv.playing&&drv.data){drv.elapsed=Math.min(drv.elapsed+(now-last)/1000*Number($('d-speed').value),drv.data.route.total_seconds);if(drv.elapsed>=drv.data.route.total_seconds)drv.playing=false;driverVehicle()}
   last=now;requestAnimationFrame(tick)}requestAnimationFrame(tick);
 const trafficBody=()=>({lat:Number($('tlat').value),lon:Number($('tlon').value),radius_m:Number($('radius').value),factor:Number($('factor').value)});
 $('calculate').onclick=async()=>{
   $('calculate').disabled=true;playing=false;$('status').textContent='Calculando…';
   try{const truck_ids=pickedTrucks();if(!truck_ids.length&&$('fleet-pick').children.length)throw Error('Elige al menos un camión.');
     const body={...($('traffic').checked?{traffic:trafficBody()}:{}),...(truck_ids.length?{truck_ids}:{})};
-    result=await api('/plans/from-catalog',{method:'POST',body});$('event-log').replaceChildren();$('scenario').value=result.replanned?'replanned':'baseline';draw();$('status').textContent=`Rutas generadas: ${result.baseline.served_stops} paradas.`;history()}
+    result=await api('/plans/from-catalog',{method:'POST',body});$('event-log').replaceChildren();$('scenario').value=result.replanned?'replanned':'baseline';draw();drawer(false);$('status').textContent=`Rutas generadas: ${result.baseline.served_stops} paradas.`;history()}
   catch(e){$('status').textContent='Error: '+e.message}finally{$('calculate').disabled=false}};
 async function history(){try{let runs=await api('/plans');$('history').replaceChildren(new Option('Seleccionar plan',''));for(let r of runs)$('history').add(new Option(new Date(r.created).toLocaleString()+(r.published?' · enviado':''),r.id));if(result)$('history').value=result.id}catch(e){$('status').textContent=e.message}}
 const MAX_AUTO=5;let busy=false,autoCount=0,nextAuto=null,hit={unit:0,until:0};
@@ -385,42 +491,50 @@ async function trafficEvent(){if(busy||!result)return;const target=pickTarget();
   busy=true;playing=false;const time=elapsed;$('event').disabled=true;
   $('status').textContent='Recalculando…';
   const p=projection([target.zone.lat,target.zone.lon]);svgEl('circle',{cx:p[0],cy:p[1],r:14,fill:'#e8590c','fill-opacity':.5},vehicleLayer);
-  try{result=await api('/events',{method:'POST',body:{run_id:result.id,elapsed_seconds:time,scenario:scenarioShown(),traffic:target.zone,target_unit:target.unit}});
-    $('scenario').value='replanned';draw(true);elapsed=time;hit={unit:target.unit,until:performance.now()+4000};vehicles();logEvent(time,target);
+  try{const next=await api('/events',{method:'POST',body:{run_id:result.id,elapsed_seconds:time,scenario:scenarioShown(),traffic:target.zone,target_unit:target.unit}});
+    await showRecalc(next,time,target.unit);logEvent(time,target);
     $('status').textContent=result.published?'Recorrido actualizado y enviado.':'Recorrido actualizado.';history()}
   catch(e){$('status').textContent='No se pudo aplicar la congestión: '+e.message}
-  finally{busy=false;$('event').disabled=false;if(elapsed<simEnd()){if(nextAuto===null)nextAuto=elapsed+180;playing=true}}}
+  finally{busy=false;draw(true);$('event').disabled=false;if(elapsed<simEnd()){if(nextAuto===null)nextAuto=elapsed+180;playing=true}}}
 $('event').onclick=trafficEvent;
 $('publish').onclick=async()=>{if(!result)return;const scenario=scenarioShown();$('publish').disabled=true;try{const d=await api('/plans/'+result.id+'/publish',{method:'POST',body:{scenario}});$('status').textContent=d.drivers.length?'Ruta enviada: '+d.drivers.join(', ')+'.':'Ningún camión del plan tiene conductor.';history()}catch(e){$('status').textContent='Error: '+e.message}finally{$('publish').disabled=false}};
 $('refresh').onclick=history;
-$('history').onchange=async()=>{if(!$('history').value)return;try{result=await api('/plans/'+encodeURIComponent($('history').value));$('event-log').replaceChildren();$('scenario').value=result.replanned?'replanned':'baseline';draw()}catch(e){$('status').textContent=e.message}};
-$('scenario').onchange=()=>draw(true);$('play').onclick=()=>{if(elapsed>=simEnd()){elapsed=0;autoCount=0}if(nextAuto===null||nextAuto<elapsed)nextAuto=elapsed+60+Math.random()*180;playing=true};$('pause').onclick=()=>playing=false;$('reset').onclick=()=>{playing=false;elapsed=0;vehicles()};
+$('history').onchange=async()=>{if(!$('history').value)return;try{result=await api('/plans/'+encodeURIComponent($('history').value));$('event-log').replaceChildren();$('scenario').value=result.replanned?'replanned':'baseline';draw();drawer(false)}catch(e){$('status').textContent=e.message}};
+$('scenario').onchange=()=>draw(true);$('play').onclick=()=>{if(elapsed>=simEnd()){elapsed=0;autoCount=0}if(nextAuto===null||nextAuto<elapsed)nextAuto=elapsed+60+Math.random()*180;playing=true};$('pause').onclick=()=>playing=false;$('reset').onclick=()=>{playing=false;elapsed=0;pendingScenario=null;draw(true)};
 $('export').onclick=()=>{let u=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='ecoroute-'+result.id+'.json';a.click();URL.revokeObjectURL(u)};
 
 /* ---------- Vista del conductor ---------- */
-let myRouteKey=null;const drv={data:null,elapsed:0,playing:false,project:null,layer:null};
-function driverVehicle(){const d=drv.data;if(!d||!drv.project)return;drv.layer.replaceChildren();
-  const legs=d.route.legs,p=positionAt(legs,d.depot,drv.elapsed),q=drv.project(p.pos),done=p.leg>=legs.length;
+let myRouteKey=null;const drv={data:null,route:null,stops:[],elapsed:0,project:null,layer:null};
+function driverVehicle(){const d=drv.data;if(!d||!drv.route||!drv.project)return;drv.layer.replaceChildren();
+  const legs=drv.route.legs,p=positionAt(legs,d.depot,drv.elapsed),q=drv.project(p.pos),done=p.leg>=legs.length;
   // Tramo ya recorrido en gris sobre la ruta.
   const walked=legs.slice(0,Math.min(p.leg,legs.length)).flatMap(l=>l.coordinates);
   if(!done&&!p.serving){const l=legs[p.leg],f=drv.elapsed-legs.slice(0,p.leg).reduce((a,x)=>a+x.travel_seconds+x.service_seconds,0);
     walked.push(...pathUntil(l.coordinates,f/Math.max(l.travel_seconds,.001)),p.pos)}
   if(walked.length>1)svgEl('polyline',{points:walked.map(c=>drv.project(c).join(',')).join(' '),fill:'none',stroke:'#9aa8a2','stroke-width':5,opacity:.9},drv.layer);
-  svgEl('circle',{cx:q[0],cy:q[1],r:16,fill:colors[0],'fill-opacity':.2},drv.layer);
-  svgEl('rect',{x:q[0]-10,y:q[1]-8,width:20,height:16,rx:3,fill:colors[0],stroke:'white','stroke-width':2},drv.layer);
-  const stopName=i=>{const s=d.stops[i];return s?`${i+1}. ${s.name||s.id}`:'Depósito'};
-  $('d-pos').textContent=clockText(drv.elapsed)+' · '+(done?'Recorrido terminado':p.serving?'En parada '+stopName(p.leg):'Hacia '+stopName(p.leg))}
+  svgEl('circle',{cx:q[0],cy:q[1],r:16,fill:drv.color,'fill-opacity':.2},drv.layer);
+  svgEl('rect',{x:q[0]-10,y:q[1]-8,width:20,height:16,rx:3,fill:drv.color,stroke:'white','stroke-width':2},drv.layer);
+}
 async function loadMyRoute(quiet){const info=$('d-info');if(!quiet)info.textContent='Cargando…';
-  try{const d=await api('/my-route'),r=d.route,key=d.run_id+d.published;if(quiet&&key===myRouteKey)return;myRouteKey=key;
-    info.textContent=`Camión ${d.truck.code} · ${d.stops.length} paradas · ${(r.distance_m/1000).toFixed(1)} km · ${fmtMin(r.total_seconds)}`+(d.traffic.length?` · ${d.traffic.length} congestión(es)`:'')+` · ${new Date(d.published).toLocaleString()}`;
-    const m=renderMap($('d-map'),{routes:r.legs.map(l=>({coords:l.coordinates,color:colors[0]})),points:[{...d.depot,label:'DEPÓSITO',depot:true},...d.stops.map((s,i)=>({...s,label:`${i+1}. ${s.name||s.id}`}))],traffic:d.traffic});
+  try{const d=await api('/my-route'),key=d.run_id+d.published+(d.decision?.decision||'');if(quiet&&key===myRouteKey)return;myRouteKey=key;
+    // Con aviso, el conductor elige: la ruta de EcoRoute o su ruta anterior (que ahora cruza la congestión).
+    const own=d.alert&&d.decision?.decision==='own',r=own?d.alert.previous_route:d.route,stops=own?d.alert.previous_stops:d.stops;
+    driverAlert(d);
+    const other=own?d.route:d.previous_route,from=other?changedFrom(r.legs,other.legs):r.legs.length;
+    // Sólo se anima cuando la ruta mostrada cambia mientras el conductor la ve.
+    const shown=drv.route,animateFrom=shown&&JSON.stringify(shown.legs.map(l=>l.edges))!==JSON.stringify(r.legs.map(l=>l.edges))?changedFrom(r.legs,shown.legs):r.legs.length;
+    const m=renderMap($('d-map'),{routes:r.legs.map((l,j)=>({coords:l.coordinates,color:own?'#c8641e':colors[0],animate:j>=animateFrom})),ghosts:other?other.legs.slice(from).map(l=>({coords:l.coordinates,color:own?colors[0]:'#c8641e'})):[],
+      points:[{...d.depot,label:'DEPÓSITO',depot:true},...stops.map((s,i)=>({...s,label:`${i+1}. ${s.name||s.id}`}))],traffic:d.traffic,fresh:d.fresh_zones||1});
     // Una ruta recalculada conserva el avance de la simulación.
-    drv.data=d;drv.project=m.project;drv.layer=m.layers.vehicles;drv.elapsed=Math.min(drv.elapsed,r.total_seconds);$('d-play').disabled=false;driverVehicle();
-  }catch(e){if(quiet&&myRouteKey===null)return;myRouteKey=null;drv.data=null;drv.playing=false;$('d-play').disabled=true;$('d-pos').textContent='';info.textContent=e.message;renderMap($('d-map'),{routes:[],points:[]})}}
-$('d-refresh').onclick=()=>loadMyRoute();
-$('d-play').onclick=()=>{if(!drv.data)return;if(drv.elapsed>=drv.data.route.total_seconds)drv.elapsed=0;drv.playing=true};
-$('d-pause').onclick=()=>drv.playing=false;
-$('d-reset').onclick=()=>{drv.playing=false;drv.elapsed=0;driverVehicle()};
+    drv.data=d;drv.route=r;drv.stops=stops;drv.color=own?'#c8641e':colors[0];drv.project=m.project;drv.layer=m.layers.vehicles;drv.elapsed=0;show('d-info',false);
+    driverVehicle();
+  }catch(e){if(quiet&&myRouteKey===null)return;myRouteKey=null;drv.data=drv.route=null;show('d-alert',false);show('d-info',true);info.textContent=e.message;renderMap($('d-map'),{routes:[],points:[]})}}
+function driverAlert(d){const a=d.alert;show('d-alert',!!a&&!d.decision);if(!a)return;
+  $('d-alert-text').textContent=`EcoRoutes: ${a.ecoroute_minutes.toFixed(1)} min · Ruta anterior: ${a.previous_minutes.toFixed(1)} min`}
+async function decideRoute(decision){if(!drv.data)return;$('d-follow').disabled=$('d-own').disabled=true;
+  try{await api('/my-route/decision',{method:'POST',body:{run_id:drv.data.run_id,decision}});await loadMyRoute()}
+  catch(e){$('d-alert-text').textContent='No se pudo guardar: '+e.message}finally{$('d-follow').disabled=$('d-own').disabled=false}}
+$('d-follow').onclick=()=>decideRoute('ecoroute');$('d-own').onclick=()=>decideRoute('own');
 
 boot();
 </script>

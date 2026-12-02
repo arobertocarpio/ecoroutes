@@ -174,3 +174,20 @@ def recalculate_remaining(g, original, request, elapsed, traffic):
     return dict(trucks=trucks,total_distance_km=sum(t['distance_m'] for t in trucks)/1000,total_travel_min=sum(t['travel_seconds'] for t in trucks)/60,
                 completion_min=max(t['total_seconds'] for t in trucks)/60,served_stops=sum(len(t['stop_ids']) for t in trucks),
                 method='Recálculo de pendientes en la siguiente parada segura; Dijkstra con desvío o reordenamiento, el de menor tiempo')
+
+
+def corridor(legs, fraction, radius=120, factor=3, max_zones=150):
+    """Zonas encadenadas que cubren la fracción inicial de estos tramos, medida en distancia.
+    Cada zona se separa un radio de la anterior, así el corredor queda continuo.
+    En rutas muy largas crece el radio para no pasar de max_zones."""
+    coords=[]
+    for r in legs:coords.extend(r['coordinates'] if not coords else r['coordinates'][1:])
+    total=sum(meters(a,b) for a,b in zip(coords,coords[1:]))
+    radius=max(radius,fraction*total/max_zones)
+    zones,walked,next_center=[],0.,0.
+    for a,b in zip(coords,coords[1:]):
+        if walked>fraction*total:break
+        if walked>=next_center:
+            zones.append(dict(lat=a[0],lon=a[1],radius_m=radius,factor=factor));next_center=walked+radius
+        walked+=meters(a,b)
+    return zones,total

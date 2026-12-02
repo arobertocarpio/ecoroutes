@@ -49,6 +49,15 @@ CREATE TABLE IF NOT EXISTS publications (
     published TEXT NOT NULL,
     published_by INTEGER
 );
+-- Respuesta del conductor al aviso de congestión de un plan.
+CREATE TABLE IF NOT EXISTS decisions (
+    run_id TEXT NOT NULL,
+    truck_id INTEGER NOT NULL,
+    driver_id INTEGER,
+    decision TEXT NOT NULL CHECK (decision IN ('ecoroute', 'own')),
+    decided TEXT NOT NULL,
+    PRIMARY KEY (run_id, truck_id)
+);
 """
 
 
